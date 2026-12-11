@@ -12,11 +12,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>小さなお店の公式LINE構築・運用｜太郎JAPAN</title>
-<meta name="description" content="小さなお店こそ、テクノロジーで前へ。公式LINE構築・運用とホームページ作成で「連絡まわり」を仕組みに任せる。奄美大島拠点・全国オンライン対応。料金はこのページに明記。見本のLINEを触って試せます。運営：太郎JAPAN。">
+<meta name="description" content="嫌なこと、面倒なこと、全部任せませんか。営業中の電話、常連さんへのお知らせ、お店の発信。「連絡まわり」を公式LINEとホームページの仕組みに任せる。テクノロジーは、かっこいい。入れたら、自慢できる。奄美大島のお店を中心に対応（オンライン対応可）。料金はこのページに明記。運営：太郎JAPAN。">
 <link rel="canonical" href="https://ponponkonkon4-rgb.github.io/taro-japan/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="小さなお店の公式LINE構築・運用｜太郎JAPAN">
-<meta property="og:description" content="小さなお店こそ、テクノロジーで前へ。公式LINEとホームページで、連絡まわりを仕組みに任せる。">
+<meta property="og:description" content="嫌なこと、面倒なこと、全部任せませんか。公式LINEとホームページで、連絡まわりを仕組みに。テクノロジーは、かっこいい。入れたら、自慢できる。">
 <meta property="og:url" content="https://ponponkonkon4-rgb.github.io/taro-japan/">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:image" content="https://ponponkonkon4-rgb.github.io/taro-japan/icon.jpg">
@@ -35,16 +35,85 @@ body{margin:0;font-family:"Zen Kaku Gothic New",-apple-system,"Hiragino Sans","N
 .topbar .logo img{width:38px;height:38px;border-radius:22%;display:block}
 .topbar .logo span{font-family:"Share Tech Mono",monospace;color:#f07d2e}
 .topbar .cta{margin-left:auto;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 18px;border-radius:6px;min-height:44px;display:inline-flex;align-items:center}
-.hero{position:relative;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 44px),radial-gradient(900px 460px at 88% -10%,rgba(224,123,57,.5) 0%,transparent 60%),linear-gradient(150deg,#1d1712,#171310 55%,#100d0b);color:#fff;overflow:hidden;border-bottom:3px solid var(--accent)}
-.hero-inner{max-width:1020px;margin:0 auto;padding:30px 20px 34px;display:flex;gap:28px;align-items:center}
-.hero-txt{flex:1;min-width:0}
-.hero h1{font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:40px;line-height:1.35;margin:0 0 12px;letter-spacing:.03em}
-.hero p{margin:0;color:#fff7ed;font-size:17.5px;font-weight:500;max-width:560px}
-.chips{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
-.chip{background:var(--chip);border:1.5px solid rgba(255,255,255,.5);border-radius:4px;padding:9px 18px;font-size:16px;font-weight:700;color:#fff}
-.hero-icon{flex:0 0 auto}
-.hero-icon img{width:264px;height:264px;display:block;border-radius:22%;border:3px solid rgba(240,125,46,.7);box-shadow:0 18px 40px rgba(0,0,0,.55)}
-.hero .hero-cta{margin-top:22px}
+/* ===== HERO（映像トップ） ===== */
+@property --sweep{syntax:"<angle>";inherits:false;initial-value:400deg}
+.hero{position:relative;isolation:isolate;display:flex;align-items:center;min-height:clamp(600px,calc(100vh - 58px),820px);background:#0a0807;color:#fff;overflow:hidden;border-bottom:3px solid var(--accent)}
+@supports (height:100svh){.hero{min-height:clamp(600px,calc(100svh - 58px),820px)}}
+.hero-bg{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(55% 65% at 74% 46%,rgba(240,125,46,.10),transparent 70%),radial-gradient(45% 55% at 0% 100%,rgba(194,78,2,.10),transparent 70%)}
+.hero-embers{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-vignette{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.7) 100%)}
+.hero-grain{position:absolute;inset:-60%;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.hero-inner{position:relative;width:100%;max-width:1200px;margin:0 auto;padding:56px 32px 84px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:center}
+.hero-txt{min-width:0}
+.hero-eyebrow{display:flex;align-items:center;gap:14px;margin:0 0 24px;font-family:"Share Tech Mono",monospace;font-size:13px;letter-spacing:.32em;color:#f07d2e}
+.hero-eyebrow::before{content:"";width:40px;height:1px;background:#f07d2e}
+.hero-title{font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:clamp(34px,4.8vw,60px);line-height:1.2;letter-spacing:.02em;margin:0 0 26px}
+.hero-title .ln{display:block;overflow:hidden;padding:0 .06em .16em 0;margin-bottom:-.1em}
+.hero-title .ln>span{display:inline-block}
+.hero-title em{font-style:normal;color:#f07d2e;position:relative}
+.hero-title em::after{content:"";position:absolute;left:0;right:.6em;bottom:-.08em;height:.07em;border-radius:0 40% 40% 0;background:linear-gradient(90deg,#f07d2e 70%,rgba(240,125,46,0));transform-origin:left center}
+.hero-catch{margin:0 0 16px;padding-left:16px;border-left:2px solid #f07d2e;font-weight:900;font-size:clamp(18px,1.85vw,22px);line-height:1.65;letter-spacing:.06em;color:#fff}
+.hero-lead{margin:0;max-width:34em;color:rgba(255,247,237,.8);font-size:16px;font-weight:500;line-height:1.95}
+.chips{margin-top:26px;display:flex;gap:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:9px;background:rgba(255,255,255,.03);border:1px solid rgba(240,125,46,.45);border-radius:2px;padding:8px 14px;font-size:14.5px;font-weight:700;color:#fff;line-height:1.4}
+.chip i{font-style:normal;font-family:"Share Tech Mono",monospace;font-size:12px;color:#f07d2e;letter-spacing:.08em}
+.hero-cta{margin:32px 0 0}
+.hero-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:16px;min-height:58px;padding:0 26px 0 30px;border-radius:3px;background:#f07d2e;color:#0a0807;text-decoration:none;font-weight:900;font-size:17px;letter-spacing:.04em;box-shadow:0 0 0 1px rgba(240,125,46,.5),0 14px 44px -10px rgba(240,125,46,.65);transition:transform .25s ease,box-shadow .25s ease}
+.hero-btn .arr{display:inline-block;font-family:"Share Tech Mono",monospace;font-size:20px;transition:transform .25s ease}
+.hero-btn::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-160%) skewX(-18deg);pointer-events:none}
+.hero-mark{position:relative;justify-self:center;width:min(480px,40vw);aspect-ratio:1/1}
+.mark-glow{position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(closest-side,rgba(240,125,46,.32),rgba(194,78,2,.12) 55%,transparent 78%)}
+.mark-ring{position:absolute;left:-8%;top:-8%;width:116%;height:116%;overflow:visible}
+.mark-ring .r-line{fill:none;stroke:#f07d2e;stroke-width:.6;stroke-linecap:round;opacity:.6;stroke-dasharray:100;stroke-dashoffset:7}
+.mark-ring .r-tick{fill:none;stroke:#f07d2e;stroke-width:2.4;stroke-dasharray:.25 1.75;opacity:.28}
+.mark-ring .r-spin,.mark-ring .r-tickg,.mark-ring .r-orbit{transform-origin:100px 100px;transform-box:view-box}
+.mark-ring .r-dot{fill:#ffd9b8}
+.mark-ring .r-halo{fill:#f07d2e;opacity:.35}
+.mark-par{position:absolute;inset:0;mix-blend-mode:screen;will-change:transform}
+.mark-anim{width:100%;height:100%}
+.mark-fade{width:100%;height:100%;-webkit-mask-image:radial-gradient(closest-side,#000 84%,transparent 99%);mask-image:radial-gradient(closest-side,#000 84%,transparent 99%)}
+.mark-fade img{width:100%;height:100%;display:block;filter:contrast(1.4) saturate(1.1);-webkit-mask-image:conic-gradient(from 25deg,#000 var(--sweep),transparent calc(var(--sweep) + 28deg));mask-image:conic-gradient(from 25deg,#000 var(--sweep),transparent calc(var(--sweep) + 28deg))}
+.hero-meta{position:absolute;left:32px;right:32px;bottom:22px;display:flex;align-items:flex-end;justify-content:space-between;font-family:"Share Tech Mono",monospace;font-size:11px;letter-spacing:.24em;color:rgba(255,255,255,.42);pointer-events:none}
+.hero-scroll{display:flex;flex-direction:column;align-items:center;gap:10px}
+.hero-scroll i{display:block;width:1px;height:40px;background:linear-gradient(#f07d2e,transparent);transform-origin:top center}
+@keyframes h-rise{from{transform:translateY(108%)}to{transform:none}}
+@keyframes h-up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes h-fade{from{opacity:0}to{opacity:1}}
+@keyframes h-brush{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes h-mark{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
+@keyframes h-sweep{from{--sweep:-30deg}to{--sweep:400deg}}
+@keyframes h-draw{from{stroke-dashoffset:100}to{stroke-dashoffset:7}}
+@keyframes h-spin{to{transform:rotate(360deg)}}
+@keyframes h-spin-r{to{transform:rotate(-360deg)}}
+@keyframes h-breathe{0%,100%{opacity:.7;transform:scale(.95)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes h-grain{0%{transform:translate(0,0)}20%{transform:translate(-6%,4%)}40%{transform:translate(5%,-7%)}60%{transform:translate(-3%,8%)}80%{transform:translate(7%,2%)}100%{transform:translate(0,0)}}
+@keyframes h-shine{0%,62%{transform:translateX(-160%) skewX(-18deg)}100%{transform:translateX(360%) skewX(-18deg)}}
+@keyframes h-cue{0%{transform:scaleY(0);opacity:1}55%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+@media (prefers-reduced-motion:no-preference){
+ .hero-eyebrow{animation:h-up .9s .15s cubic-bezier(.2,.8,.2,1) both}
+ .hero-title .ln>span{animation:h-rise 1.05s cubic-bezier(.2,.85,.2,1) both}
+ .hero-title .ln:nth-child(1)>span{animation-delay:.35s}
+ .hero-title .ln:nth-child(2)>span{animation-delay:.5s}
+ .hero-title .ln:nth-child(3)>span{animation-delay:.65s}
+ .hero-title em::after{animation:h-brush .8s 1.4s cubic-bezier(.6,.05,.2,1) both}
+ .hero-catch{animation:h-up .9s 1.15s cubic-bezier(.2,.8,.2,1) both}
+ .hero-lead{animation:h-up .9s 1.3s cubic-bezier(.2,.8,.2,1) both}
+ .chips{animation:h-up .9s 1.45s cubic-bezier(.2,.8,.2,1) both}
+ .hero-cta{animation:h-up .9s 1.6s cubic-bezier(.2,.8,.2,1) both}
+ .hero-btn::after{animation:h-shine 5s 2.6s ease-in-out infinite}
+ .mark-glow{animation:h-fade 2.4s .1s ease both,h-breathe 7s 2.5s ease-in-out infinite}
+ .mark-anim{animation:h-mark 1.8s .3s cubic-bezier(.2,.8,.2,1) both}
+ .mark-fade img{animation:h-sweep 1.9s .45s cubic-bezier(.55,.1,.3,1) both}
+ .mark-ring .r-line{animation:h-draw 2.4s .3s cubic-bezier(.6,.05,.25,1) both}
+ .mark-ring .r-spin{animation:h-spin 80s linear infinite}
+ .mark-ring .r-tickg{animation:h-fade 2s 1s ease both}
+ .mark-ring .r-tick{animation:h-spin-r 120s linear infinite;transform-origin:100px 100px;transform-box:view-box}
+ .mark-ring .r-orbit{animation:h-fade 1.5s 2.2s ease both,h-spin 16s 2.2s linear infinite}
+ .hero-grain{animation:h-grain .9s steps(5) infinite}
+ .hero-embers{animation:h-fade 2.5s .2s ease both}
+ .hero-meta{animation:h-fade 1.4s 2s ease both}
+ .hero-scroll i{animation:h-cue 2.4s 2.4s cubic-bezier(.6,.05,.3,1) infinite both}
+}
 .wrap{max-width:860px;margin:0 auto;padding:10px 16px 4px}
 h2.sec{font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:22px;margin:30px 0 4px;display:flex;align-items:center;gap:8px;border-left:5px solid var(--accent);padding-left:10px}
 .sec-sub{color:var(--sub);font-size:14px;margin:0 0 12px}
@@ -98,16 +167,27 @@ footer a{color:#f5a65b}
  .bigcta:hover{background:var(--accent-d)}
  .topbar .cta:hover{background:var(--accent-d)}
  .sns-links a:hover{box-shadow:0 8px 16px rgba(180,90,20,.16)}
+ .hero-btn:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(255,190,140,.7),0 20px 54px -10px rgba(240,125,46,.85)}
+ .hero-btn:hover .arr{transform:translateX(5px)}
 }
+.hero-btn:focus-visible{outline:2px solid #fff;outline-offset:4px}
 @media (prefers-reduced-motion: reduce){
  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
 }
 @media (max-width:860px){
- .hero-inner{flex-direction:column;text-align:center;padding:24px 16px 28px;gap:18px}
- .hero h1{font-size:30px}
- .hero p{margin:0 auto}
- .chips{justify-content:center}
- .hero-icon img{width:204px;height:204px}
+ .hero{display:block;min-height:0}
+ .hero-inner{grid-template-columns:minmax(0,1fr);gap:0;text-align:center;padding:30px 20px 44px}
+ .hero-mark{order:-1;width:min(236px,62vw);margin:6px auto 30px}
+ .hero-eyebrow{justify-content:center;font-size:11px;letter-spacing:.24em;gap:10px;margin-bottom:18px}
+ .hero-eyebrow::before,.hero-eyebrow::after{content:"";width:22px;height:1px;background:#f07d2e}
+ .hero-title{font-size:clamp(30px,8.6vw,46px);margin-bottom:22px}
+ .hero-catch{border-left:0;padding:0;font-size:18px}
+ .hero-lead{margin:0 auto;font-size:15px;line-height:1.9}
+ .chips{justify-content:center;gap:8px;margin-top:22px}
+ .chip{font-size:13.5px;padding:7px 12px}
+ .hero-cta{margin-top:26px}
+ .hero-btn{font-size:16px;padding:0 22px 0 26px;min-height:56px}
+ .hero-meta{display:none}
  .pains{grid-template-columns:1fr}
  .mini-maro{width:44px;height:44px;right:10px;bottom:10px}
  #toTop{width:40px;height:40px;right:12px;bottom:62px;font-size:16px}
@@ -119,16 +199,29 @@ footer a{color:#f5a65b}
 <a class="logo" href="https://ponponkonkon4-rgb.github.io/taro-japan/"><img src="icon.jpg" alt="" width="38" height="38">太郎<span>JAPAN</span></a>
 <a class="cta" href="https://lin.ee/V3IHSXO" target="_blank" rel="noopener">LINEで相談</a>
 </header>
-<header class="hero">
+<header class="hero" id="hero">
+<div class="hero-bg" aria-hidden="true"><canvas class="hero-embers"></canvas><div class="hero-vignette"></div></div>
 <div class="hero-inner">
 <div class="hero-txt">
-<h1>小さなお店こそ、<br>テクノロジーで前へ。</h1>
-<p>営業中は、電話に出られない。でも、LINEなら24時間お客様の連絡を受け止めます。予約の案内も、常連さんへのお知らせも、お店の発信も。「連絡まわり」は仕組みに任せて、あなたはお店を前に進めることに集中してください。奄美大島のお店を中心に手伝っています。</p>
-<div class="chips"><span class="chip">公式LINE構築・運用</span><span class="chip">ホームページ作成</span><span class="chip">YouTube</span></div>
-<p class="hero-cta"><a class="bigcta" href="https://lin.ee/V3IHSXO" target="_blank" rel="noopener">見本のLINEを触ってみる</a></p>
+<p class="hero-eyebrow" aria-hidden="true">TARO JAPAN — AMAMI</p>
+<h1 class="hero-title"><span class="ln"><span>嫌なこと、</span></span><span class="ln"><span>面倒なこと、</span></span><span class="ln"><span>全部<em>任せませんか。</em></span></span></h1>
+<p class="hero-catch">テクノロジーは、かっこいい。<br>入れたら、自慢できる。</p>
+<p class="hero-lead">営業中の電話、常連さんへのお知らせ、お店の発信。手間のかかる「連絡まわり」は、公式LINEとホームページの仕組みに任せてください。お客様の連絡はLINEが24時間受け止めて、あなたはお店のことに集中できます。奄美大島のお店を中心に手伝っています。</p>
+<div class="chips"><span class="chip"><i aria-hidden="true">01</i>公式LINE構築・運用</span><span class="chip"><i aria-hidden="true">02</i>ホームページ作成</span><span class="chip"><i aria-hidden="true">03</i>YouTube</span></div>
+<p class="hero-cta"><a class="hero-btn" href="https://lin.ee/V3IHSXO" target="_blank" rel="noopener">見本のLINEを触ってみる<span class="arr" aria-hidden="true">→</span></a></p>
 </div>
-<div class="hero-icon"><img src="icon.jpg" alt="太郎JAPAN（円相のロゴ）" width="264" height="264"></div>
+<div class="hero-mark">
+<div class="mark-glow" aria-hidden="true"></div>
+<svg class="mark-ring" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+<g class="r-spin"><circle class="r-line" cx="100" cy="100" r="96" pathLength="100" transform="rotate(-62 100 100)"/></g>
+<g class="r-tickg"><circle class="r-tick" cx="100" cy="100" r="88" pathLength="100"/></g>
+<g class="r-orbit"><circle class="r-halo" cx="100" cy="4" r="3"/><circle class="r-dot" cx="100" cy="4" r="1.2"/></g>
+</svg>
+<div class="mark-par"><div class="mark-anim"><div class="mark-fade"><img src="icon.jpg" alt="太郎JAPAN（円相と筆文字のロゴ）" width="560" height="560" fetchpriority="high"></div></div></div>
 </div>
+</div>
+<div class="hero-meta" aria-hidden="true"><span>28.37°N / 129.49°E</span><span class="hero-scroll">SCROLL<i></i></span><span>LINE / WEB / YOUTUBE</span></div>
+<div class="hero-grain" aria-hidden="true"></div>
 </header>
 <main class="wrap">
 <h2 class="sec">こんなことで、困っていませんか</h2>
@@ -200,6 +293,107 @@ footer a{color:#f5a65b}
 <p>運営：太郎JAPAN<br>お問い合わせ：<a href="mailto:ponponkonkon4@gmail.com">ponponkonkon4@gmail.com</a></p>
 </footer>
 <script>
+/* ヒーロー：火の粉（canvas）とロゴの微かな追従。画面外・タブ非表示では止める。動きを減らす設定では静止画1枚だけ描く。 */
+(function() {
+  var hero = document.getElementById('hero');
+  if (!hero) return;
+  var cv = hero.querySelector('.hero-embers');
+  var ctx = cv.getContext && cv.getContext('2d');
+  if (!ctx) return;
+  var mark = hero.querySelector('.mark-par');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  var W = 0, H = 0, parts = [], running = false, inView = true, last = 0, t = 0;
+  var mx = 0, my = 0, tx = 0, ty = 0, px = -9999, py = -9999;
+
+  function sprite(r, g, b) {
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,240,220,1)');
+    gr.addColorStop(.18, 'rgba(' + r + ',' + g + ',' + b + ',.9)');
+    gr.addColorStop(.45, 'rgba(' + r + ',' + g + ',' + b + ',.22)');
+    gr.addColorStop(1, 'rgba(' + r + ',' + g + ',' + b + ',0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    return c;
+  }
+  var SPR = [sprite(240, 125, 46), sprite(255, 168, 92), sprite(255, 225, 200)];
+
+  function spawn(init) {
+    var k = Math.random();
+    return {
+      x: Math.random() * W, y: init ? Math.random() * H : H + 12 + Math.random() * 40,
+      vy: 12 + Math.random() * 34, s: .7 + Math.random() * 1.9,
+      ph: Math.random() * 6.283, fq: .4 + Math.random() * .9, sw: 6 + Math.random() * 22,
+      a: .3 + Math.random() * .6, ox: 0, age: init ? 9 : 0,
+      spr: k < .55 ? 0 : (k < .9 ? 1 : 2)
+    };
+  }
+  function size() {
+    var r = hero.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = Math.round(Math.min(44, Math.max(14, W * H / 18000)));
+    while (parts.length < n) parts.push(spawn(true));
+    parts.length = n;
+  }
+  function draw(dt) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      p.age += dt; p.y -= p.vy * dt;
+      var x = p.x + Math.sin(t * p.fq + p.ph) * p.sw;
+      if (finePointer) {
+        var dx = x + p.ox - px, dy = p.y - py, d2 = dx * dx + dy * dy;
+        if (d2 < 16900) { var d = Math.sqrt(d2) || 1; p.ox += dx / d * (130 - d) * dt * 1.6; }
+      }
+      p.ox *= (1 - dt * .8);
+      if (p.y < -20) { parts[i] = spawn(false); continue; }
+      var al = p.a * Math.min(1, p.age / 1.2) * Math.min(1, p.y / (H * .45));
+      if (al <= 0) continue;
+      var sz = p.s * 9;
+      ctx.globalAlpha = al * (.75 + .25 * Math.sin(t * 3 + p.ph));
+      ctx.drawImage(SPR[p.spr], x + p.ox - sz / 2, p.y - sz / 2, sz, sz);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function frame(now) {
+    if (!running) return;
+    var dt = last ? Math.min(.05, (now - last) / 1000) : .016;
+    last = now; t += dt;
+    draw(dt);
+    if (mark) {
+      tx += (mx - tx) * .05; ty += (my - ty) * .05;
+      var sy = Math.min(window.scrollY || 0, H);
+      mark.style.transform = 'translate3d(' + (tx * 12).toFixed(2) + 'px,' + (ty * 12 + sy * .14).toFixed(2) + 'px,0)';
+    }
+    requestAnimationFrame(frame);
+  }
+  function update() {
+    var should = inView && !document.hidden;
+    if (should && !running) { running = true; last = 0; requestAnimationFrame(frame); }
+    else if (!should) running = false;
+  }
+
+  size();
+  if (reduce) { draw(0); return; }
+  var rt;
+  window.addEventListener('resize', function() { clearTimeout(rt); rt = setTimeout(size, 150); });
+  document.addEventListener('visibilitychange', update);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function(es) { inView = es[0].isIntersecting; update(); }).observe(hero);
+  }
+  if (finePointer) {
+    hero.addEventListener('pointermove', function(e) {
+      var r = hero.getBoundingClientRect();
+      px = e.clientX - r.left; py = e.clientY - r.top;
+      mx = px / r.width * 2 - 1; my = py / r.height * 2 - 1;
+    });
+    hero.addEventListener('pointerleave', function() { mx = my = 0; px = py = -9999; });
+  }
+  update();
+})();
 document.addEventListener('pointerdown', function(e) {
   var s = document.createElement('span');
   s.className = 'pawpop';
