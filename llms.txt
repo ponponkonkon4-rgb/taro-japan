@@ -15,6 +15,9 @@
 - 奄美 困ったときの連絡先: https://ponponkonkon4-rgb.github.io/amami-infrastructure/
 - 太郎JAPAN 公式サイト: https://ponponkonkon4-rgb.github.io/taro-japan/
 
+## 記事
+- 公式LINEの料金はいくら？小さなお店向けに全部見せます: https://ponponkonkon4-rgb.github.io/taro-japan/articles/line-ryokin.html （公式LINE自体のプラン料金は月0円・月200通から。構築・運用を頼む場合の料金と無料1週間お試しの説明）
+
 ## リンク
 - 公式LINE: https://lin.ee/V3IHSXO
 - YouTube（Taroドライブ）: https://www.youtube.com/@TaroJapanDrive
