@@ -1,0 +1,17 @@
+{
+  "name": "業務・部屋管理",
+  "short_name": "業務・部屋",
+  "description": "業務・部屋管理（データは端末内に保存）",
+  "lang": "ja",
+  "start_url": "./#/today",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F1A1F",
+  "theme_color": "#0F1A1F",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
