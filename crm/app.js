@@ -75,31 +75,92 @@ function toast(msg) {
 /* ---------- 下から出るシート・確認ダイアログ ---------- */
 let sheetCloseCb = null;
 let lastFocus = null;
+let sheetState = 'closed'; // 'closed' | 'open' | 'closing'
+let sheetGen = 0;
+const reducedMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function openSheet(title, html, onMount, onClose) {
+  const sh = $('#sheet');
+  const bd = $('#sheetBackdrop');
+  sheetGen++;
   lastFocus = document.activeElement;
   $('#sheetTitle').textContent = title;
   $('#sheetBody').innerHTML = html;
-  $('#sheet').hidden = false;
-  $('#sheetBackdrop').hidden = false;
-  requestAnimationFrame(() => { $('#sheet').classList.add('open'); $('#sheetBackdrop').classList.add('open'); });
+  sh.inert = false;
+  sh.classList.remove('dragging');
+  sh.style.transform = '';
+  sh.scrollTop = 0;
+  const wasClosing = sheetState === 'closing';
+  sh.hidden = false;
+  bd.hidden = false;
+  sheetState = 'open';
+  // 閉じかけのシートは、今いる位置からそのまま戻す（途中で止めて向きを変えられる）
+  if (wasClosing) { sh.classList.add('open'); bd.classList.add('open'); }
+  else requestAnimationFrame(() => { if (sheetState === 'open') { sh.classList.add('open'); bd.classList.add('open'); } });
   sheetCloseCb = onClose || null;
   if (onMount) onMount($('#sheetBody'));
-  const f = $('#sheetBody [autofocus]') || $('#sheetBody button, #sheetBody input, #sheetBody select');
+  const f = $('#sheetBody [autofocus]') || $('#sheetBody button:not(:disabled), #sheetBody input, #sheetBody select');
   if (f) f.focus({ preventScroll: true });
 }
 function closeSheet() {
-  if ($('#sheet').hidden) return;
-  $('#sheet').classList.remove('open');
-  $('#sheetBackdrop').classList.remove('open');
-  $('#sheet').hidden = true;
-  $('#sheetBackdrop').hidden = true;
-  $('#sheetBody').innerHTML = '';
+  if (sheetState !== 'open') return;
+  const sh = $('#sheet');
+  const bd = $('#sheetBackdrop');
+  sheetState = 'closing';
+  const gen = sheetGen;
+  sh.classList.remove('dragging');
+  sh.style.transform = ''; // 指で下げた位置から、そのまま下へ抜ける
+  sh.classList.remove('open');
+  bd.classList.remove('open');
+  sh.inert = true;
   const cb = sheetCloseCb; sheetCloseCb = null;
   if (cb) cb();
   if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+  const fin = () => {
+    if (gen !== sheetGen || sheetState !== 'closing') return; // 閉じる途中で別のシートが開いた
+    sheetState = 'closed';
+    sh.hidden = true; bd.hidden = true; sh.inert = false;
+    $('#sheetBody').innerHTML = '';
+  };
+  if (reducedMotion()) fin(); else setTimeout(fin, 240);
 }
 $('#sheetBackdrop').addEventListener('click', closeSheet);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+/* シートのつまみ・見出しを下へ引いて閉じる（指に1:1で追従、離した勢いで判定） */
+(function sheetDrag() {
+  const sh = $('#sheet');
+  const head = $('#sheetHead');
+  let y0 = null; let hist = []; let h = 0; let pid = null;
+  const rubber = (o, d, c = 0.55) => (o * d * c) / (d + c * Math.abs(o));
+  head.addEventListener('pointerdown', (e) => {
+    if (sheetState !== 'open' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    y0 = e.clientY; h = sh.offsetHeight; hist = [[e.clientY, e.timeStamp]]; pid = e.pointerId;
+    head.setPointerCapture(pid);
+    sh.classList.add('dragging');
+  });
+  head.addEventListener('pointermove', (e) => {
+    if (y0 === null || e.pointerId !== pid) return;
+    const dy = e.clientY - y0;
+    const y = dy >= 0 ? dy : -rubber(-dy, h); // 上には少しだけ（ゴムのように）
+    sh.style.transform = `translateY(${y}px)`;
+    hist.push([e.clientY, e.timeStamp]);
+    if (hist.length > 6) hist.shift();
+  });
+  const end = (e) => {
+    if (y0 === null || e.pointerId !== pid) return;
+    const dy = Math.max(0, e.clientY - y0);
+    const a = hist[0]; const b = hist[hist.length - 1];
+    const v = b && a && b[1] > a[1] ? ((b[0] - a[0]) / (b[1] - a[1])) * 1000 : 0; // px/s
+    const d = 0.998;
+    const projected = dy + ((v / 1000) * d) / (1 - d);
+    y0 = null; pid = null;
+    sh.classList.remove('dragging');
+    if (e.type !== 'pointercancel' && dy > 4 && projected > h * 0.5) closeSheet();
+    else sh.style.transform = ''; // 元の位置へ戻る
+  };
+  head.addEventListener('pointerup', end);
+  head.addEventListener('pointercancel', end);
+})();
 
 /* 既定は「中止」。tone: 'danger' | 'warn' */
 function confirmBox({ title, body, ok = '実行する', cancel = 'やめる', tone = 'danger' }) {
@@ -177,6 +238,13 @@ function render() {
   go('#/today');
 }
 let a11yFocus = false;
+/* 同じ画面を描き直す（スクロール位置はそのまま。操作のたびに先頭へ飛ばさない） */
+function rerender() {
+  const y = window.scrollY;
+  a11yFocus = false;
+  render();
+  window.scrollTo(0, y);
+}
 window.addEventListener('hashchange', render);
 $('#fab').addEventListener('click', () => go('#/new'));
 
@@ -265,7 +333,7 @@ route(/^#\/today$/, () => {
       <div class="stat-grid">${counts.map(([k, n]) => `<a class="stat" href="#/pipeline/${k}"><span class="stat-n">${n}</span><span class="stat-l">${esc(STAGE[k].label)}</span></a>`).join('')}
       <a class="stat muted" href="#/list?view=closed"><span class="stat-n">${ps.filter((p) => p.stage === 'lost' || p.stage === 'excluded').length}</span><span class="stat-l">見送り・除外</span></a></div>
     </section>`);
-  $$('.sec-toggle').forEach((b) => (b.onclick = () => { openSections[b.dataset.sec] = !openSections[b.dataset.sec]; a11yFocus = false; render(); }));
+  $$('.sec-toggle').forEach((b) => (b.onclick = () => { openSections[b.dataset.sec] = !openSections[b.dataset.sec]; rerender(); const t = $(`.sec-toggle[data-sec="${b.dataset.sec}"]`); if (t) t.focus({ preventScroll: true }); }));
   return 'today';
 });
 
@@ -288,8 +356,19 @@ route(/^#\/pipeline(?:\/(\w+))?$/, (st) => {
   const idx = PIPE.indexOf(pipeStage);
   requestAnimationFrame(() => { colsEl.scrollLeft = idx * colsEl.clientWidth; });
   let raf;
+  let settle;
+  let settledStage = pipeStage;
+  // 列を切り替えたら、その列の先頭から見せる（前の列で下までスクロールしていても途中から始まらない）
+  const toTopIfChanged = () => {
+    if (pipeStage !== settledStage) {
+      settledStage = pipeStage;
+      if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    }
+  };
   colsEl.addEventListener('scroll', () => {
     cancelAnimationFrame(raf);
+    clearTimeout(settle);
+    settle = setTimeout(toTopIfChanged, 140);
     raf = requestAnimationFrame(() => {
       const i = Math.round(colsEl.scrollLeft / colsEl.clientWidth);
       const k = PIPE[Math.max(0, Math.min(PIPE.length - 1, i))];
@@ -297,12 +376,15 @@ route(/^#\/pipeline(?:\/(\w+))?$/, (st) => {
         pipeStage = k;
         $$('.stab').forEach((b) => b.setAttribute('aria-selected', b.dataset.k === k));
         const tab = $(`.stab[data-k="${k}"]`);
-        if (tab) tab.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+        const tabs = $('.stage-tabs');
+        // scrollIntoView は画面全体の縦スクロールまで動かして先頭戻しと競合するので、タブ列だけを横に動かす
+        if (tab && tabs) tabs.scrollTo({ left: tab.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2, behavior: reducedMotion() ? 'auto' : 'smooth' });
         history.replaceState(null, '', '#/pipeline/' + k);
       }
     });
   }, { passive: true });
   $$('.stab').forEach((b) => (b.onclick = () => {
+    if (b.dataset.k === pipeStage) return;
     pipeStage = b.dataset.k;
     colsEl.scrollTo({ left: PIPE.indexOf(pipeStage) * colsEl.clientWidth, behavior: 'smooth' });
   }));
@@ -322,14 +404,15 @@ function card(p) {
 }
 function bindCard(el) {
   const id = el.dataset.id;
-  el.querySelector('.card-more').onclick = () => stageSheet(Store.get(id), () => render());
+  el.querySelector('.card-more').onclick = () => stageSheet(Store.get(id), rerender);
   let timer = null; let sx = 0; let sy = 0; let fired = false;
   const main = el.querySelector('.card-main');
   main.addEventListener('pointerdown', (e) => {
     fired = false; sx = e.clientX; sy = e.clientY;
-    timer = setTimeout(() => { fired = true; if (navigator.vibrate) navigator.vibrate(15); stageSheet(Store.get(id), () => render()); }, 550);
+    el.classList.add('pressing'); // 押した瞬間から沈み始める＝長押しの予告
+    timer = setTimeout(() => { fired = true; el.classList.remove('pressing'); if (navigator.vibrate) navigator.vibrate(15); stageSheet(Store.get(id), rerender); }, 550);
   });
-  const cancel = () => clearTimeout(timer);
+  const cancel = () => { clearTimeout(timer); el.classList.remove('pressing'); };
   main.addEventListener('pointermove', (e) => { if (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8) cancel(); });
   main.addEventListener('pointerup', cancel);
   main.addEventListener('pointercancel', cancel);
@@ -344,7 +427,7 @@ function stageSheet(p, after) {
   const nextKey = PIPE[Math.min(PIPE.indexOf(p.stage) + 1, PIPE.length - 1)];
   openSheet(`段階を変更：${p.name}`, `
     <p class="muted">今：${badge(p.stage)}</p>
-    <div class="stage-pick">${PIPE.map((k) => `<button type="button" class="btn ${k === nextKey && k !== p.stage ? 'primary' : 'ghost'}" data-k="${k}" ${k === p.stage ? 'disabled' : ''}>
+    <div class="stage-pick">${PIPE.map((k) => `<button type="button" class="btn ${k === nextKey && k !== p.stage ? 'primary' : 'ghost'}" data-k="${k}" ${k === p.stage ? 'disabled' : ''}${k === nextKey && k !== p.stage ? ' autofocus' : ''}>
       ${STAGE[k].idx + 1}. ${esc(STAGE[k].label)}${k === nextKey && k !== p.stage ? '（次へ）' : ''}</button>`).join('')}</div>
     <h3 class="sub-h">終了にする</h3>
     <div class="btn-row">
@@ -457,24 +540,39 @@ function drawFilters() {
   const clr = $('#clr');
   if (clr) clr.onclick = () => { listState.f = {}; listState.view = 'all'; saveListState(); $$('.view').forEach((x) => x.classList.toggle('on', x.dataset.v === 'all')); drawFilters(); drawList(); };
 }
+/* 絞り込みを変えたとき：「予定なし」「今週やる」のように追加条件を持つビューは条件ごと残す（黙って外さない） */
+function afterFilterChange() {
+  const v = VIEWS.find((x) => x.key === listState.view);
+  if (!(v && v.extra)) listState.view = '';
+  saveListState();
+  $$('.view').forEach((x) => x.classList.toggle('on', x.dataset.v === listState.view));
+  drawFilters(); drawList();
+}
 function filterSheet(f) {
   const sel = new Set(listState.f[f.key] || []);
-  const ps = Store.all();
+  // 件数は「この項目以外の条件・検索」を当てた残りで数える（押す前に結果の件数が分かる）
+  const base = filtered(f.key);
+  const label = (n) => `この条件で見る（${n}件）`;
   openSheet(`${f.label}で絞り込み`, `<div class="checks">${f.options.map(([v, l]) => {
-    const n = ps.filter((p) => p[f.key] === v).length;
-    return `<label class="check"><input type="checkbox" value="${esc(v)}" ${sel.has(v) ? 'checked' : ''}><span>${esc(l)}</span><span class="count">${n}</span></label>`;
+    const n = base.filter((p) => p[f.key] === v).length;
+    return `<label class="check${n ? '' : ' zero'}"><input type="checkbox" value="${esc(v)}" ${sel.has(v) ? 'checked' : ''}><span>${esc(l)}</span><span class="count">${n}</span></label>`;
   }).join('')}</div>
-  <div class="btn-col"><button type="button" class="btn primary" id="ok">この条件で見る</button><button type="button" class="btn ghost" id="none">${esc(f.label)}の条件を外す</button></div>`, (root) => {
-    $('#ok', root).onclick = () => {
-      listState.f[f.key] = $$('input:checked', root).map((i) => i.value);
-      listState.view = ''; saveListState(); closeSheet();
-      $$('.view').forEach((x) => x.classList.remove('on'));
-      drawFilters(); drawList();
+  <div class="btn-col"><button type="button" class="btn primary" id="ok">${label(0)}</button><button type="button" class="btn ghost" id="none">${esc(f.label)}の条件を外す</button></div>`, (root) => {
+    const ok = $('#ok', root);
+    const update = () => {
+      const on = new Set($$('input:checked', root).map((i) => i.value));
+      ok.textContent = label(on.size ? base.filter((p) => on.has(p[f.key])).length : base.length);
     };
-    $('#none', root).onclick = () => { delete listState.f[f.key]; listState.view = ''; saveListState(); closeSheet(); $$('.view').forEach((x) => x.classList.remove('on')); drawFilters(); drawList(); };
+    update();
+    root.addEventListener('change', update);
+    ok.onclick = () => {
+      listState.f[f.key] = $$('input:checked', root).map((i) => i.value);
+      closeSheet(); afterFilterChange();
+    };
+    $('#none', root).onclick = () => { delete listState.f[f.key]; closeSheet(); afterFilterChange(); };
   });
 }
-function filtered() {
+function filtered(skipKey) {
   const q = listState.q.trim().toLowerCase().replace(/^@/, '');
   const v = VIEWS.find((x) => x.key === listState.view);
   const memoHit = new Set();
@@ -484,7 +582,7 @@ function filtered() {
     evs.forEach((e) => { if (e.type === 'memo' && String(e.text).toLowerCase().includes(q)) memoHit.add(e.prospect_id); });
   }
   return Store.all().filter((p) => {
-    for (const [k, vals] of Object.entries(listState.f)) if (vals && vals.length && !vals.includes(p[k])) return false;
+    for (const [k, vals] of Object.entries(listState.f)) if (k !== skipKey && vals && vals.length && !vals.includes(p[k])) return false;
     if (v && v.extra && !v.extra(p)) return false;
     if (!q) return true;
     return [p.name, p.instagram, p.memo, p.next_action, p.area_raw, p.owner_name].some((s) => String(s || '').toLowerCase().includes(q)) || memoHit.has(p.id);
@@ -557,8 +655,8 @@ route(/^#\/p\/([\w-]+)$/, (id) => {
       <ol class="timeline">${evs.map((e) => `<li class="ev ev-${esc(e.type)}"><span class="ev-at">${fmtDateTime(e.at)}</span><span class="ev-t">${esc(evLabel(e))}</span>
         ${e.type === 'memo' ? `<button type="button" class="ev-del" data-ev="${esc(e.id)}" aria-label="このメモを消す">消す</button>` : ''}</li>`).join('') || '<li class="muted">履歴はまだありません</li>'}</ol>
       <p class="muted small">取り込み元：${esc(p.source || '')}</p>
-    </section>`);
-  const refresh = () => { a11yFocus = false; render(); };
+    </section>`, { fab: false }); // 詳細では＋（店を追加）は使わず、日付チップに重なるので出さない
+  const refresh = rerender;
   $('#advance').onclick = () => stageSheet(p, refresh);
   $('#dm').onclick = () => dmFlow(p, refresh);
   $('#reply').onclick = () => replySheet(p, refresh);
@@ -826,7 +924,7 @@ route(/^#\/data$/, () => {
     <section class="panel"><h2 class="panel-h">この端末のデータを消す</h2>
       <p class="muted small">機種変更などで不要になったときだけ使います。先に書き出してください。</p>
       <button type="button" class="btn danger-ghost" id="wipeBtn" ${ps.length ? '' : 'disabled'}>すべて消す…</button></section>
-    <p class="muted small center">太郎JAPAN 営業台帳 v1.0 — データはこの端末の中だけに保存されます</p>`);
+    <p class="muted small center">太郎JAPAN 営業台帳 v1.1 —データはこの端末の中だけに保存されます</p>`);
   const blobOf = () => new Blob([JSON.stringify(Store.exportData(), null, 1)], { type: 'application/json' });
   const fname = (ext) => { const d = new Date(); return `tj-crm-backup-${ymd(d).replace(/-/g, '')}-${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`; };
   const download = (blob, name) => {
