@@ -64,12 +64,56 @@ function relDays(s) {
 const opts = (list, cur) => list.map((v) => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
 const igUrl = (h) => 'https://www.instagram.com/' + encodeURIComponent(String(h).replace(/^@/, '')) + '/';
 
-function toast(msg) {
+/* action: { label, run } を渡すと、トーストにボタン（例：取り消す）が付き、長めに出る */
+function toast(msg, action) {
   const t = $('#toast');
-  t.textContent = msg;
+  clearTimeout(toast._t); clearTimeout(toast._c);
+  t.textContent = '';
+  const s = document.createElement('span'); s.className = 'toast-msg'; s.textContent = msg; t.appendChild(s);
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'toast-act'; b.textContent = action.label;
+    b.onclick = () => { hideToast(); action.run(); };
+    t.appendChild(b);
+  }
+  t.classList.toggle('has-act', !!action);
   t.classList.add('show');
+  toast._t = setTimeout(hideToast, action ? 8000 : 2600);
+}
+function hideToast() {
+  const t = $('#toast');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove('show'), 2600);
+  t.classList.remove('show');
+  // 見えなくなったボタンを押せない・フォーカスできないように中身を片づける
+  toast._c = setTimeout(() => { if (!t.classList.contains('show')) { t.textContent = ''; t.classList.remove('has-act'); } }, 250);
+}
+
+/* ---------- 元に戻す（段階変更・DM記録・一括設定の押し間違いの救済） ----------
+   操作の前に undoPoint で店の控えを取り、操作の後に offerUndo でトーストに「取り消す」を出す。
+   取り消すと、控えの状態に戻し、その操作で付いた履歴だけを消す（手で消せるのは従来どおりメモだけ）。
+   操作の後にその店がまた変わっていたら（メモ追加・編集など）、その店は戻さない。 */
+function undoPoint(ids) {
+  const list = [].concat(ids);
+  return {
+    snaps: list.map((id) => Store.get(id)).filter(Boolean).map((p) => JSON.parse(JSON.stringify(p))),
+    evIds: new Set(Store.exportData().events.map((e) => e.id)),
+  };
+}
+function offerUndo(point, msg) {
+  if (!point || !point.snaps.length) { toast(msg); return; }
+  const ids = new Set(point.snaps.map((s) => s.id));
+  const stamps = {};
+  point.snaps.forEach((s) => { const cur = Store.get(s.id); stamps[s.id] = cur ? cur.updated_at : null; });
+  const added = Store.exportData().events.filter((e) => !point.evIds.has(e.id) && ids.has(e.prospect_id));
+  toast(msg, { label: '取り消す', run: () => {
+    const okSnaps = point.snaps.filter((s) => { const cur = Store.get(s.id); return cur && cur.updated_at === stamps[s.id]; });
+    if (!okSnaps.length) { toast('その後に変更があったため取り消せませんでした'); return; }
+    const okIds = new Set(okSnaps.map((s) => s.id));
+    Store.restore(okSnaps, added.filter((e) => okIds.has(e.prospect_id)).map((e) => e.id));
+    const skipped = point.snaps.length - okSnaps.length;
+    toast(skipped ? `${okSnaps.length}件を取り消しました（その後に変更があった${skipped}件はそのまま）` : '取り消しました');
+    rerender();
+  } });
 }
 
 /* ---------- 下から出るシート・確認ダイアログ ---------- */
@@ -314,7 +358,7 @@ route(/^#\/today$/, () => {
     return `<section class="sec ${cls}">
       <h2 class="sec-h">${opt.collapsible ? `<button type="button" class="sec-toggle" data-sec="${key}" aria-expanded="${!collapsed}">` : ''}
         <span class="dot"></span>${esc(title)}<span class="count">${n}</span>${opt.collapsible ? `<span class="caret">${collapsed ? '▸' : '▾'}</span></button>` : ''}</h2>
-      ${opt.note ? `<p class="sec-note">${opt.note}</p>` : ''}
+      ${opt.note ? `<p class="sec-note">${opt.note}</p>` : ''}${opt.action || ''}
       ${collapsed ? '' : (n ? `<div class="rows">${list.slice(0, limit).map((p) => row(p, opt.rowOpt)).join('')}</div>
         ${n > limit ? `<a class="more" href="${opt.moreHref || '#/list'}">残り${n - limit}件を一覧で見る ›</a>` : ''}` : `<p class="sec-empty">${opt.empty || 'ありません'}</p>`)}
     </section>`;
@@ -327,15 +371,121 @@ route(/^#\/today$/, () => {
     ${sec('soon', 'この先7日', 'c-soon', soon, { empty: '7日以内の予定はありません' })}
     ${sec('none', '予定なし', 'c-none', none, {
       collapsible: true, limit: 30, moreHref: '#/list?view=nodate',
-      note: '進行中なのに次回アクション日が空の店：' + noneByStage.map(([k, n]) => `${esc(STAGE[k].label)} ${n}`).join('・') })}
+      note: '進行中なのに次回アクション日が空の店：' + noneByStage.map(([k, n]) => `${esc(STAGE[k].label)} ${n}`).join('・'),
+      action: none.length ? '<button type="button" class="btn small ghost sec-act" id="bulkBtn">日付を一括で入れる…</button>' : '' })}
     ${reapSoon.length ? sec('reapsoon', '再営業の目安（先の予定）', 'c-reap', reapSoon, { collapsible: true, rowOpt: { sub: '' } }) : ''}
     <section class="sec"><h2 class="sec-h"><span class="dot"></span>段階の件数</h2>
       <div class="stat-grid">${counts.map(([k, n]) => `<a class="stat" href="#/pipeline/${k}"><span class="stat-n">${n}</span><span class="stat-l">${esc(STAGE[k].label)}</span></a>`).join('')}
       <a class="stat muted" href="#/list?view=closed"><span class="stat-n">${ps.filter((p) => p.stage === 'lost' || p.stage === 'excluded').length}</span><span class="stat-l">見送り・除外</span></a></div>
     </section>`);
+  const bb = $('#bulkBtn'); if (bb) bb.onclick = () => bulkSheet();
   $$('.sec-toggle').forEach((b) => (b.onclick = () => { openSections[b.dataset.sec] = !openSections[b.dataset.sec]; rerender(); const t = $(`.sec-toggle[data-sec="${b.dataset.sec}"]`); if (t) t.focus({ preventScroll: true }); }));
   return 'today';
 });
+
+/* ---------- 「予定なし」への次回アクション日の一括設定 ----------
+   段階ごとに「何日後から・何日間に分けるか」を決め、早くフォロー／DMした店から順に期間内へ均等に割り振る。
+   設定 → 内容の確認（日付ごとの件数・店ごとの割り当て）→ 実行。実行直後はトーストの「取り消す」で戻せる。 */
+const BULK_DEFAULT = { candidate: [1, 14], checked: [1, 14], followed: [1, 14], dm_sent: [1, 7], negotiating: [1, 3], trial: [1, 3] };
+const BULK_ORDER_NOTE = { followed: 'フォローした日が古い順', dm_sent: 'DMを送った日が古い順' };
+let bulkCfg = null;
+function bulkTargets() { return Store.all().filter((p) => ACTIVE.includes(p.stage) && !p.next_action_at); }
+function bulkOrderKey(p) {
+  const v = p.stage === 'dm_sent' ? p.dm_sent_at : p.stage === 'followed' ? p.follow_date : p.created_at;
+  return v ? String(v).slice(0, 10) : '9999';
+}
+const clampInt = (v, lo, hi, def) => { const n = parseInt(v, 10); return isNaN(n) ? def : Math.max(lo, Math.min(hi, n)); };
+/* 割り当て案を作る（保存はしない）。戻り値：[{ p, k, date }] */
+function bulkPlan(cfg, targets) {
+  const plan = [];
+  ACTIVE.forEach((k) => {
+    const c = cfg[k];
+    if (!c || !c.on) return;
+    const list = targets.filter((p) => p.stage === k)
+      .map((p, i) => [p, i]).sort((a, b) => bulkOrderKey(a[0]).localeCompare(bulkOrderKey(b[0])) || a[1] - b[1]).map(([p]) => p);
+    list.forEach((p, i) => plan.push({ p, k, date: addDays(today(), c.start + Math.floor((i * c.span) / list.length)) }));
+  });
+  return plan;
+}
+function bulkSheet() {
+  const targets = bulkTargets();
+  if (!targets.length) { toast('予定なしの店はありません'); return; }
+  const stages = ACTIVE.filter((k) => targets.some((p) => p.stage === k));
+  if (!bulkCfg) bulkCfg = {};
+  stages.forEach((k) => { if (!bulkCfg[k]) bulkCfg[k] = { on: true, start: BULK_DEFAULT[k][0], span: BULK_DEFAULT[k][1] }; });
+  const cnt = (k) => targets.filter((p) => p.stage === k).length;
+  const range = (k) => {
+    const c = bulkCfg[k];
+    const n = cnt(k);
+    const days = Math.min(c.span, n);
+    return `${fmtDate(addDays(today(), c.start))}〜${fmtDate(addDays(today(), c.start + c.span - 1))}・1日あたり約${Math.ceil(n / days)}件`;
+  };
+  openSheet('次回アクション日を一括で入れる', `
+    <p class="muted small">進行中なのに次回アクション日が空の店（${targets.length}件）に、段階ごとに日付を入れます。${stages.map((k) => BULK_ORDER_NOTE[k] ? `${esc(STAGE[k].label)}は${BULK_ORDER_NOTE[k]}` : '').filter(Boolean).join('、')}に、期間の中で均等に割り振ります。<b>次の画面で内容を確かめてから</b>入れます。</p>
+    ${stages.map((k) => `<fieldset class="bulk-st" data-k="${k}">
+      <label class="check"><input type="checkbox" class="bk-on" ${bulkCfg[k].on ? 'checked' : ''}><span>${esc(STAGE[k].label)}</span><span class="count">${cnt(k)}件</span></label>
+      <div class="grid2">
+        <label class="fld"><span>何日後から</span><input type="number" class="bk-start" min="0" max="365" inputmode="numeric" value="${bulkCfg[k].start}"></label>
+        <label class="fld"><span>何日間に分ける</span><input type="number" class="bk-span" min="1" max="365" inputmode="numeric" value="${bulkCfg[k].span}"></label>
+      </div>
+      <p class="muted small bk-sum">${range(k)}</p></fieldset>`).join('')}
+    <div class="btn-col"><button type="button" class="btn primary" id="bkNext"></button><button type="button" class="btn ghost" id="bkCn">やめる</button></div>`, (root) => {
+    const update = () => {
+      let total = 0;
+      $$('.bulk-st', root).forEach((fs) => {
+        const k = fs.dataset.k;
+        const c = bulkCfg[k];
+        c.on = $('.bk-on', fs).checked;
+        c.start = clampInt($('.bk-start', fs).value, 0, 365, c.start);
+        c.span = clampInt($('.bk-span', fs).value, 1, 365, c.span);
+        fs.classList.toggle('off', !c.on);
+        $('.bk-sum', fs).textContent = c.on ? range(k) : '入れない';
+        if (c.on) total += cnt(k);
+      });
+      const nx = $('#bkNext', root);
+      nx.textContent = `内容を確認する（${total}件）`;
+      nx.disabled = !total;
+    };
+    update();
+    root.addEventListener('input', update);
+    root.addEventListener('change', update);
+    $('#bkCn', root).onclick = closeSheet;
+    $('#bkNext', root).onclick = () => { update(); bulkConfirm(); };
+  });
+}
+function bulkConfirm() {
+  const targets = bulkTargets();
+  const plan = bulkPlan(bulkCfg, targets);
+  if (!plan.length) { bulkSheet(); return; }
+  const byDate = {};
+  plan.forEach(({ date, k }) => { (byDate[date] = byDate[date] || {})[k] = (byDate[date][k] || 0) + 1; });
+  const stages = ACTIVE.filter((k) => plan.some((x) => x.k === k));
+  const fillNext = plan.filter((x) => !x.p.next_action).length;
+  openSheet('内容の確認', `
+    <div class="alert info"><b>${plan.length}件</b>の店に次回アクション日を入れます。${fillNext ? `「次にやること」が空の${fillNext}件には段階の既定（例：${esc(STAGE[stages[0]].next)}）も入れます。` : ''}履歴には残りません。入れた直後なら「取り消す」で戻せます。</div>
+    <h3 class="sub-h">段階ごと</h3>
+    <table class="sum"><tbody>${stages.map((k) => { const xs = plan.filter((x) => x.k === k); return `<tr><th>${esc(STAGE[k].label)}</th><td>${xs.length}件</td><td class="bk-rng">${fmtDate(xs[0].date)}〜${fmtDate(xs[xs.length - 1].date)}</td></tr>`; }).join('')}</tbody></table>
+    <h3 class="sub-h">日付ごとの件数</h3>
+    <table class="sum bk-days"><tbody>${Object.keys(byDate).sort().map((d) => { const o = byDate[d]; const n = Object.values(o).reduce((a, b) => a + b, 0);
+      return `<tr><th>${fmtDate(d)}</th><td>${n}件</td><td class="muted small">${stages.filter((k) => o[k]).map((k) => `${esc(STAGE[k].label)} ${o[k]}`).join('・')}</td></tr>`; }).join('')}</tbody></table>
+    <h3 class="sub-h">店ごとの割り当て</h3>
+    ${stages.map((k) => { const xs = plan.filter((x) => x.k === k); return `<details class="bk-det"><summary>${esc(STAGE[k].label)}（${xs.length}件）を見る</summary>
+      <ol class="bk-list">${xs.map((x) => `<li><span>${fmtDate(x.date)}</span>${esc(x.p.name)}</li>`).join('')}</ol></details>`; }).join('')}
+    <div class="btn-col"><button type="button" class="btn primary" id="bkGo">この内容で入れる（${plan.length}件）</button>
+      <button type="button" class="btn ghost" id="bkBack">設定に戻る</button><button type="button" class="btn ghost" id="bkCn">やめる</button></div>`, (root) => {
+    $('#bkBack', root).onclick = () => bulkSheet();
+    $('#bkCn', root).onclick = closeSheet;
+    $('#bkGo', root).onclick = () => {
+      const live = plan.filter((x) => { const cur = Store.get(x.p.id); return cur && cur.stage === x.k && !cur.next_action_at; });
+      const u = undoPoint(live.map((x) => x.p.id));
+      const list = live.map(({ p, k, date }) => { const cur = Store.get(p.id); cur.next_action_at = date; if (!cur.next_action) cur.next_action = STAGE[k].next; return cur; });
+      const n = Store.upsertMany(list);
+      closeSheet();
+      if (n) offerUndo(u, `${n}件に次回アクション日を入れました`);
+      rerender();
+    };
+  });
+}
 
 /* ---------- S02 パイプライン ---------- */
 let pipeStage = 'followed';
@@ -435,15 +585,16 @@ function stageSheet(p, after) {
       <button type="button" class="btn ghost" data-close="excluded" ${p.stage === 'excluded' ? 'disabled' : ''}>除外…</button>
     </div>`, (root) => {
     $$('[data-k]', root).forEach((b) => (b.onclick = () => {
+      const u = undoPoint(p.id);
       setStage(p, b.dataset.k);
-      closeSheet(); toast(`「${STAGE[b.dataset.k].label}」に移しました`); after && after();
+      closeSheet(); offerUndo(u, `「${STAGE[b.dataset.k].label}」に移しました`); after && after();
     }));
     root.querySelector('[data-close=lost]').onclick = () => lostSheet(p, after);
     root.querySelector('[data-close=excluded]').onclick = () => excludeSheet(p, after);
   });
   void cur;
 }
-function lostSheet(p, after, preset = {}) {
+function lostSheet(p, after, preset = {}, undo = null) {
   openSheet(`見送りにする：${p.name}`, `
     <label class="fld"><span>見送り理由</span><select id="lr">${opts(LOST_REASONS, preset.lost_reason || p.lost_reason || '手が回らない')}</select></label>
     <p class="muted small" id="lrNote">個人的な事情の中身はメモに残さず、分類だけにします。</p>
@@ -454,8 +605,9 @@ function lostSheet(p, after, preset = {}) {
     $('#cn', root).onclick = closeSheet;
     $('#ok', root).onclick = () => {
       const ra = $('#ra', root).value || null;
+      const u = undo || undoPoint(p.id);
       setStage(p, 'lost', Object.assign({}, preset, { lost_reason: $('#lr', root).value, reapproach_at: ra }));
-      closeSheet(); toast('見送りにしました'); after && after();
+      closeSheet(); offerUndo(u, '見送りにしました'); after && after();
     };
   });
 }
@@ -467,12 +619,13 @@ function excludeSheet(p, after) {
     $('#cn', root).onclick = closeSheet;
     $('#ok', root).onclick = () => {
       const r = $('#xr', root).value;
+      const u = undoPoint(p.id);
       const extra = {};
       if (r === '公式LINEあり') { extra.line_status = '公式LINEあり'; extra.line_checked = true; extra.line_checked_at = p.line_checked_at || today(); }
       if (r === '休眠') extra.line_status = p.line_status === '未確認' ? '休眠' : p.line_status;
       setStage(p, 'excluded', extra);
       Store.addEvent({ prospect_id: p.id, type: 'memo', text: `除外理由：${r}` });
-      closeSheet(); toast('除外にしました'); after && after();
+      closeSheet(); offerUndo(u, '除外にしました'); after && after();
     };
   });
 }
@@ -673,17 +826,19 @@ route(/^#\/p\/([\w-]+)$/, (id) => {
   $$('.next .quick .chip').forEach((c) => (c.onclick = () => { $('#nad').value = c.dataset.d === '' ? '' : addDays(today(), +c.dataset.d); saveNext(); }));
   const mf = $('#markFollow');
   if (mf) mf.onclick = () => {
+    const u = undoPoint(p.id);
     p.follow_status = 'フォロー済み'; p.follow_date = today();
     Store.addEvent({ prospect_id: p.id, type: 'memo', text: 'フォロー済みにした' });
     if (['candidate', 'checked'].includes(p.stage) && p.line_status !== '公式LINEあり') setStage(p, 'followed'); else Store.upsert(p);
-    toast('フォロー済みにしました'); refresh();
+    offerUndo(u, 'フォロー済みにしました'); refresh();
   };
   const ml = $('#markNoLine');
   if (ml) ml.onclick = () => {
+    const u = undoPoint(p.id);
     p.line_status = '導線なし'; p.line_checked = true; p.line_checked_at = today();
     Store.addEvent({ prospect_id: p.id, type: 'memo', text: '公式LINE導線なしを確認' });
     if (p.stage === 'candidate') setStage(p, 'checked'); else Store.upsert(p);
-    toast('LINE導線なしを記録しました'); refresh();
+    offerUndo(u, 'LINE導線なしを記録しました'); refresh();
   };
   $('#memoForm').onsubmit = (e) => {
     e.preventDefault();
@@ -728,6 +883,7 @@ async function dmFlow(p, after) {
     $('#cn', root).onclick = closeSheet;
     $('#ok', root).onclick = () => {
       const d = $('#dd', root).value || today();
+      const u = undoPoint(p.id);
       const now = new Date();
       const at = d === today() ? localISO(now) : `${d}T12:00:00${localISO(now).slice(19)}`;
       p.dm_sent_at = at; p.dm_template = $('#dt', root).value; p.dm_attach = $('#da', root).value;
@@ -735,7 +891,7 @@ async function dmFlow(p, after) {
       if (p.stage !== 'dm_sent' && !['lost', 'excluded', 'won', 'negotiating', 'trial'].includes(p.stage)) setStage(p, 'dm_sent');
       p.next_action = '返信の確認'; p.next_action_at = addDays(d, 7);
       Store.upsert(p);
-      closeSheet(); toast('DM送付を記録しました'); after && after();
+      closeSheet(); offerUndo(u, 'DM送付を記録しました'); after && after();
     };
   });
 }
@@ -753,34 +909,36 @@ function replySheet(p, after) {
       const r = b.dataset.r;
       if (r === 'bot') { closeSheet(); toast('bot の自動応答は記録しません（ルール）'); return; }
       const d = $('#rd', root).value || today();
+      const u = undoPoint(p.id); // 返信の記録から、続けて行う段階変更までをまとめて取り消せるようにする
       p.reply = r; p.reply_at = d === today() ? localISO() : `${d}T12:00:00${localISO().slice(19)}`;
       Store.upsert(p);
       Store.addEvent({ prospect_id: p.id, type: 'reply', at: p.reply_at, text: `返信：${r}` });
       closeSheet();
       if (r.startsWith('1')) {
-        lostSheet(p, after, { lost_reason: p.lost_reason || '手が回らない' });
+        lostSheet(p, after, { lost_reason: p.lost_reason || '手が回らない' }, u);
       } else if (r.startsWith('2') || r.startsWith('3')) {
-        suggestNegotiation(p, after, `「${r}」の返信です。`);
+        suggestNegotiation(p, after, `「${r}」の返信です。`, u);
       } else {
         openSheet(`返信の中身は？：${p.name}`, `<p>番号以外の返信です。前向きなら商談へ、断りなら見送りへ移します。</p>
           <div class="btn-col"><button type="button" class="btn primary" id="pos">前向き → 商談へ</button><button type="button" class="btn ghost" id="neg">断り → 見送りへ</button><button type="button" class="btn ghost" id="keep">段階はそのまま</button></div>`, (r2) => {
-          $('#pos', r2).onclick = () => { setStage(p, 'negotiating'); closeSheet(); toast('商談に移しました'); after && after(); };
-          $('#neg', r2).onclick = () => lostSheet(p, after);
-          $('#keep', r2).onclick = () => { closeSheet(); after && after(); };
+          $('#pos', r2).onclick = () => { setStage(p, 'negotiating'); closeSheet(); offerUndo(u, '商談に移しました'); after && after(); };
+          $('#neg', r2).onclick = () => lostSheet(p, after, {}, u);
+          $('#keep', r2).onclick = () => { closeSheet(); offerUndo(u, '返信を記録しました'); after && after(); };
         });
       }
     }));
   });
 }
-function suggestNegotiation(p, after, lead) {
+function suggestNegotiation(p, after, lead, undo = null) {
   openSheet(`商談に進めますか：${p.name}`, `<p>${esc(lead)}段階を「商談」に移し、打ち合わせ日を次回アクション日にします。</p>
     <label class="fld"><span>打ち合わせ日（任意）</span><input type="date" id="md"></label>
     <div class="btn-col"><button type="button" class="btn primary" id="ok">商談に移す</button><button type="button" class="btn ghost" id="cn">段階はそのまま</button></div>`, (root) => {
-    $('#cn', root).onclick = () => { closeSheet(); after && after(); };
+    $('#cn', root).onclick = () => { closeSheet(); if (undo) offerUndo(undo, '返信を記録しました'); after && after(); };
     $('#ok', root).onclick = () => {
       const md = $('#md', root).value;
+      const u = undo || undoPoint(p.id);
       setStage(p, 'negotiating', md ? { next_action_at: md, next_action: '打ち合わせ' } : {});
-      closeSheet(); toast('商談に移しました'); after && after();
+      closeSheet(); offerUndo(u, '商談に移しました'); after && after();
     };
   });
 }
@@ -924,7 +1082,7 @@ route(/^#\/data$/, () => {
     <section class="panel"><h2 class="panel-h">この端末のデータを消す</h2>
       <p class="muted small">機種変更などで不要になったときだけ使います。先に書き出してください。</p>
       <button type="button" class="btn danger-ghost" id="wipeBtn" ${ps.length ? '' : 'disabled'}>すべて消す…</button></section>
-    <p class="muted small center">太郎JAPAN 営業台帳 v1.1 —データはこの端末の中だけに保存されます</p>`);
+    <p class="muted small center">太郎JAPAN 営業台帳 v1.2 —データはこの端末の中だけに保存されます</p>`);
   const blobOf = () => new Blob([JSON.stringify(Store.exportData(), null, 1)], { type: 'application/json' });
   const fname = (ext) => { const d = new Date(); return `tj-crm-backup-${ymd(d).replace(/-/g, '')}-${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`; };
   const download = (blob, name) => {

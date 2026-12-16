@@ -59,6 +59,35 @@ const Store = (() => {
     save();
     return p;
   }
+  /* 複数の店をまとめて更新（保存は1回だけ）。新しい店は足さない＝既にある店だけ */
+  function upsertMany(list) {
+    const now = new Date().toISOString();
+    let n = 0;
+    list.forEach((p) => {
+      const i = db.prospects.findIndex((x) => x.id === p.id);
+      if (i < 0) return;
+      p.updated_at = now;
+      db.prospects[i] = p;
+      n++;
+    });
+    return save() ? n : 0;
+  }
+  /* 元に戻す：操作前の控え（店）に戻し、その操作で付いた履歴だけを消す。
+     updated_at は「今」にする（戻した結果が、取り消し前の書き出しファイルより新しいと分かるように） */
+  function restore(snaps, eventIds) {
+    const now = new Date().toISOString();
+    let n = 0;
+    snaps.forEach((s) => {
+      const i = db.prospects.findIndex((x) => x.id === s.id);
+      if (i < 0) return;
+      db.prospects[i] = Object.assign(JSON.parse(JSON.stringify(s)), { updated_at: now });
+      n++;
+    });
+    const drop = new Set(eventIds || []);
+    if (drop.size) db.events = db.events.filter((e) => !drop.has(e.id));
+    save();
+    return n;
+  }
   function removeProspect(id) {
     db.prospects = db.prospects.filter((p) => p.id !== id);
     db.events = db.events.filter((e) => e.prospect_id !== id);
@@ -153,6 +182,6 @@ const Store = (() => {
     try { return (localStorage.getItem(KEY) || '').length * 2; } catch (e) { return 0; }
   }
 
-  return { load, save, uid, normHandle, all, get, byHandle, upsert, removeProspect, addEvent, eventsFor, removeEvent,
+  return { load, save, uid, normHandle, all, get, byHandle, upsert, upsertMany, restore, removeProspect, addEvent, eventsFor, removeEvent,
     exportData, markBackup, meta, previewImport, importData, wipe, persist, usageBytes };
 })();

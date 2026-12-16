@@ -1,5 +1,5 @@
 /* オフライン用：アプリの器だけをキャッシュする（営業データは localStorage 側。ここには入れない） */
-const CACHE = 'tjcrm-shell-v3';
+const CACHE = 'tjcrm-shell-v4';
 const SHELL = ['./', './index.html', './app.css', './store.js', './app.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
