@@ -2,7 +2,7 @@
    ページ本体・問題データを初回アクセス時にキャッシュし、完全オフライン動作にする。
    音声MP3とアイコンPNGは、リポジトリ都合で base64 テキスト（audio-data/・icons-data/）として
    置いてあるため、SWが受け取って復号し、本来のURL（audio/*.mp3・icons/*.png）で返す。 */
-const CACHE = 'maro-study-v1';
+const CACHE = 'maro-study-v2';
 const B64_FILES = [];
 for (let i = 1; i <= 30; i++) {
   const n = String(i).padStart(2, '0');
